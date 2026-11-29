@@ -1,0 +1,15 @@
+Create error message popups for when an error occurs anywhere (similar to login error)
+    Messages for when invalid text is entered into a field (e.g., letters in an INT field)
+
+Allow a query to be used in the from statement of another query (the use as a custom table button)
+
+Allow for multiple tables to be selected (potentially another popup like filters)
+    Only allow joinable/connected tables (e.g., not Star and Moon)
+    Would join on keys (a primary from one and a foreign from the other)
+
+Convert the read menu to a main do all menu
+    Have a remove button to the right of each tuple (tricky as they are in a table)
+        Wouldn't work for custom tables (tables from a subquery)
+    Have an add tuple button, opening the create menu that adds to the current tables
+        Wouldn't work for custom tables (tables from a subquery)
+    Make the table editable and then have a button to submit the changes to the database

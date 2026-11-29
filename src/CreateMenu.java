@@ -2,26 +2,23 @@ import javax.swing.*;
 import java.awt.*;
 import java.util.List;
 import java.util.ArrayList;
-import java.util.Map;
 import java.util.HashMap;
 
 /**
  * A menu used for creating tuples in the database.
  */
 public class CreateMenu extends JPanel {
-    Database database;
+    private Database database;
 
     // all columns for the current table
-    List<ColumnField> columnFields;
-
-    Map<String, Database.Table> nameToTable;
+    private List<ColumnField> columnFields;
 
     // GUI components
-    JComboBox<String> tableComboBox;
-    JButton createButton;
+    private JComboBox<String> tableComboBox;
+    private JButton createButton;
 
     /**
-     * Constructions the creation menu.
+     * Constructs the creation menu.
      */
     public CreateMenu(Database database) {
         this.database = database;
@@ -29,12 +26,10 @@ public class CreateMenu extends JPanel {
 
         // set style
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
-        setBorder(BorderFactory.createEmptyBorder(50, 50, 50, 50));
+        setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
         // all tables
         List<Database.Table> tables = database.getTables();
-        // map to get a table from its name
-        nameToTable = new HashMap<>();
         // all table names
         String[] tableOptions = new String[tables.size() + 1];
         tableOptions[0] = "Select Table";
@@ -44,7 +39,6 @@ public class CreateMenu extends JPanel {
             Database.Table table = tables.get(i);
             String name = table.getName();
             tableOptions[i + 1] = name;
-            nameToTable.put(name, table);
         }
 
         // table selector
@@ -79,7 +73,7 @@ public class CreateMenu extends JPanel {
         }
 
         // the newly selected table
-        Database.Table table = nameToTable.get(tableName);
+        Database.Table table = database.getTable(tableName);
 
         // for each column
         for (Database.Column column : table.getColumns()) {
@@ -106,7 +100,7 @@ public class CreateMenu extends JPanel {
     private void create() {
         // get selected table
         String tableName = (String) tableComboBox.getSelectedItem();
-        Database.Table table = nameToTable.get(tableName);
+        Database.Table table = database.getTable(tableName);
 
         // variable map
         HashMap<String, String> vars = new HashMap<String, String>();

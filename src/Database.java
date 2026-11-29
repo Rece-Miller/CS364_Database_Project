@@ -1,6 +1,7 @@
 import java.sql.*;
 import java.util.List;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Map;
 
 /*
@@ -52,7 +53,7 @@ public class Database {
             connection = DriverManager.getConnection(
                 url + dbName + "?", username, password);
             return populateTables();
-        } catch (SQLException e) {
+        } catch (Exception e) {
             System.err.println("Error: Connection failed");
             return false;
         }
@@ -136,10 +137,7 @@ public class Database {
     public void createTuple(Table table, Map<String, String> vars) {
         // get column names
         List<Column> columns = table.getColumns();
-        String[] columnNames = new String[columns.size()];
-        for (int i = 0; i < columns.size(); i++) {
-            columnNames[i] = columns.get(i).getName();
-        }
+        List<String> columnNames = table.getColumnNames();
 
         // build the SQL statement
         StringBuilder sql = new StringBuilder("INSERT INTO ");
@@ -163,23 +161,8 @@ public class Database {
                 // query index (1 indexed)
                 int index = i + 1;
 
-                // Handle empty inputs (set as NULL if allowed, or skip)
-                if (stringValue == null || stringValue.isEmpty()) {
-                    stmt.setNull(index, java.sql.Types.NULL);
-                    continue;
-                }
-
-                // set based on data type
-                String type = column.getType().toUpperCase();
-                if (type.contains("INT")) {
-                    stmt.setInt(index, Integer.parseInt(stringValue));
-                } else if (type.contains("DOUBLE") ||
-                           type.contains("FLOAT") ||
-                           type.contains("DECIMAL")) {
-                    stmt.setDouble(index, Double.parseDouble(stringValue));
-                } else {
-                    stmt.setString(index, stringValue);
-                }
+                // set value according to its type
+                setStmtValue(stmt, index, column, stringValue);
             }
             // execute the insertion
             stmt.executeUpdate();
@@ -187,6 +170,244 @@ public class Database {
         } catch(Exception e) {
             System.err.println("Error: Creation failed");
             System.err.println("Msg: " + e.getMessage());
+        }
+    }
+
+    // TODO: query for multiple tables joined on keys?
+    /**
+     * Runs a query on a table with filters.
+     * @param table   the table to run the query on
+     * @param filters a list of filters to apply
+     * @return a list of all returned tuples
+     */
+    public List<Tuple> runQuery(Table table, List<Filter> filters) {
+        StringBuilder query = new StringBuilder("SELECT * FROM");
+        query.append(" ").append(table.getName());
+
+        // convert filters to a WHERE clause
+        if (filters != null && !filters.isEmpty()) {
+            query.append(" WHERE");
+            for (int i = 0; i < filters.size(); i++) {
+                Filter filter = filters.get(i);
+                query.append(" ")
+                     .append(filter.getColumnName())
+                     .append(" ")
+                     .append(filter.getSymbol())
+                     .append(" ?");
+                if (i != filters.size() - 1) query.append(" AND");
+            }
+        }
+
+        try {
+            // tuple list to return
+            ArrayList<Tuple> tuples = new ArrayList<Tuple>();
+
+            // create the statement
+            PreparedStatement stmt =
+                connection.prepareStatement(query.toString());
+
+            // fill in WHERE clause values
+            for (int i = 0; i < filters.size(); i++) {
+                // get filter and respective column
+                Filter filter = filters.get(i);
+                Column column = table.getColumn(filter.columnName);
+                
+                // the value as a string
+                String stringValue = filter.getValue();
+                // query index (1 indexed)
+                int index = i + 1;
+
+                // set value according to its type
+                setStmtValue(stmt, index, column, stringValue);
+            }
+
+            // run the query
+            ResultSet results = stmt.executeQuery();
+
+            while (results.next()) {
+                HashMap<String, String> values = new HashMap<String, String>();
+
+                // for each column
+                for (Column column : table.getColumns()) {
+                    // add it to the values of the tuple
+                    String name = column.getName();
+                    String value = results.getString(name);
+                    values.put(name, value);
+                }
+
+                // add the tuple to the list
+                tuples.add(new Tuple(table, values));
+            }
+            return tuples;
+        } catch(Exception e) {
+            System.err.println("Error: Read failed");
+            System.err.println("Msg: " + e.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Sets a value in a statement.
+     * @param stmt   the statement
+     * @param index  the index of the '?' to replace
+     * @param column the database column the value belongs to
+     * @param value  the value as a string to convert to its proper type
+     */
+    private void setStmtValue(
+        PreparedStatement stmt, int index,
+        Column column, String value
+    ) {
+        try {
+            // handle empty inputs (set as NULL if allowed, or skip)
+            if (value == null || value.isEmpty()) {
+                stmt.setNull(index, java.sql.Types.NULL);
+                return;
+            }
+            // set based on data type
+            String type = column.getType().toUpperCase();
+            if (type.contains("INT")) 
+                stmt.setInt(index, Integer.parseInt(value));
+            else if (
+                type.contains("DOUBLE") ||
+                type.contains("FLOAT") ||
+                type.contains("DECIMAL")
+            ) stmt.setDouble(index, Double.parseDouble(value));
+            else stmt.setString(index, value);
+        } catch (Exception e) {
+            System.err.println(
+                "Error: Typecast failed. (" +
+                value + " -> " + column.getType());
+            e.printStackTrace();
+        }
+    }
+
+    /**
+     * Returns a table based on its name.
+     * @param tableName the name of the table
+     * @return the table
+     */
+    public Table getTable(String tableName) {
+        // TODO: use a map?
+        for (Table table : tables) {
+            if (table.getName().equals(tableName)) return table;
+        }
+        return null;
+    }
+
+    /**
+     * Class that represents a filter on an attribute.
+     */
+    public class Filter {
+        // attribute
+        private String columnName;
+        // operator
+        private String symbol;
+        // right hand side
+        private String value;
+
+        /**
+         * Constructs a Filter with starting values.
+         * @param columnName the name of the attribute
+         * @param symbol     the mathematical operator
+         * @param value      the right hand side of expression
+         */
+        public Filter(String columnName, String symbol, String value) {
+            this.columnName = columnName; 
+            this.symbol = symbol; 
+            this.value = value; 
+        }
+
+        /**
+         * @return the column name
+         */
+        public String getColumnName() {
+            return columnName;
+        }
+
+        /**
+         * @return the symbol
+         */
+        public String getSymbol() {
+            return symbol;
+        }
+
+        /**
+         * @return the value
+         */
+        public String getValue() {
+            return value;
+        }
+
+        /**
+         * @param columnName the new column name
+         */
+        public void setColumnName(String columnName) { 
+            this.columnName = columnName; 
+        }
+
+        /**
+         * @param symbol the new symbol
+         */
+        public void setSymbol(String symbol) { 
+            this.symbol = symbol; 
+        }
+
+        /**
+         * @param value the new value
+         */
+        public void setValue(String value) { 
+            this.value = value; 
+        }
+    }
+
+    /**
+     * Class that represents a tuple in a table.
+     */
+    public class Tuple {
+        // the table it belongs to
+        private Table table;
+        // its values mapped from the name to its value
+        private Map<String, String> values;
+
+        /**
+         * Constructs a Tuple.
+         * @param table the table it belongs to
+         */
+        public Tuple(Table table) {
+            this(table, new HashMap<String, String>());
+        }
+
+        /**
+         * Constructs a Tuple.
+         * @param table  the table it belongs to
+         * @param values a map of attribute names to their values
+         */
+        public Tuple(Table table, Map<String, String> values) {
+            this.table = table;
+            this.values = values;
+        }
+
+        /**
+         * @param column to get the value for
+         * @return the value of the column
+         */
+        public String getValue(Column column) {
+            return getValue(column.getName());
+        }
+
+        /**
+         * @param columnName the name of the column to get the value for
+         * @return the value of the column
+         */
+        public String getValue(String columnName) {
+            return values.get(columnName);
+        }
+
+        /**
+         * @return the table it belongs to
+         */
+        public Table getTable() {
+            return table;
         }
     }
 
@@ -209,12 +430,41 @@ public class Database {
             this.columns = columns;
         }
 
-        /** @return the name of the table */
+        /**
+         * @return the name of the table
+         */
         public String getName() { return name; }
         
-        /** @return a list of all columns in the table */
+        /**
+         * @return a list of all columns in the table
+         */
         public List<Column> getColumns() {
             return new ArrayList<Column>(columns);
+        }
+
+        /**
+         * @return a list of all of the names of the columns in the table
+         */
+        public List<String> getColumnNames() {
+            ArrayList<String> columnNames =
+                new ArrayList<String>(columns.size());
+            for (Column column : columns) {
+                columnNames.add(column.getName());
+            }
+            return columnNames;
+        }
+
+        /** 
+         * Returns a column based on its name.
+         * @param columnName the name of the column
+         * @return the column
+         */
+        public Column getColumn(String columnName) {
+            // TODO: use a map?
+            for (Column column : columns) {
+                if (column.getName().equals(columnName)) return column;
+            }
+            return null;
         }
     }
 

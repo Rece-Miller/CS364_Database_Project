@@ -5,28 +5,26 @@ import java.awt.*;
  * The main GUI application.
  */
 public class App extends JFrame {
-    private Database database;
-
-    // menus
-    CreateMenu createMenu;
-    JPanel selectedMenu;
-    JPanel menuPanel;
+    // menus and UI elements
+    private CreateMenu createMenu;
+    private ReadMenu readMenu;
+    private JPanel selectedMenu;
+    private JPanel menuPanel;
 
     /**
      * Constructs the main GUI.
      */
     public App(Database database) {
-        this.database = database;
         // menus
         createMenu = new CreateMenu(database);
+        readMenu = new ReadMenu(database);
         selectedMenu = null;
 
         // set style
         setTitle("Main Application");
-        setSize(800, 800);
+        setSize(1200, 800);
+        readMenu.setPreferredSize(new Dimension(1100, 500));
         setLayout(new BorderLayout());
-
-        // parent panel
 
         // select panel that contains menus
         JPanel selectPanel = new JPanel(new FlowLayout(FlowLayout.CENTER));
@@ -38,7 +36,7 @@ public class App extends JFrame {
 
         // read menu
         JButton readMenuButton = new JButton("Read");
-        readMenuButton.addActionListener(e -> changeMenu(null));
+        readMenuButton.addActionListener(e -> changeMenu(readMenu));
         selectPanel.add(readMenuButton);
 
         // update menu
@@ -64,6 +62,10 @@ public class App extends JFrame {
         setVisible(true);
     }
 
+    /**
+     * Changes the currently active menu.
+     * @param menu The menu to change to
+     */
     private void changeMenu(JPanel menu) {
         if (selectedMenu != null) menuPanel.remove(selectedMenu);
         selectedMenu = menu;

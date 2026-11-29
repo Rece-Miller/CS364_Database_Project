@@ -47,7 +47,10 @@ public class ReadMenu extends JPanel {
 
         // table selector
         tableSelect = new JComboBox<String>(tableOptions);
-        tableSelect.addActionListener(e -> changeTable());
+        tableSelect.addActionListener(e -> {
+            filters.clear();
+            changeTable();
+        });
 
         // filter menu
         JButton filterButton = new JButton("Filters");

@@ -90,14 +90,6 @@ public class Database {
                 String tableName = resultTables.getString("TABLE_NAME");
                 ArrayList<Column> tableColumns = new ArrayList<Column>();
 
-                // primary key
-                ResultSet resultPrimary =
-                    metaData.getPrimaryKeys(dbName, null, tableName);
-                resultPrimary.next();
-                String primaryColumnName =
-                    resultPrimary.getString("COLUMN_NAME");
-                Column primaryColumn = null;
-
                 // get columns
                 ResultSet resultColumns =
                     metaData.getColumns(dbName, null, tableName, "%");
@@ -107,17 +99,25 @@ public class Database {
                         resultColumns.getString("TYPE_NAME"),
                         resultColumns.getInt("COLUMN_SIZE"));
                     tableColumns.add(column);
-                    if (column.getName().equals(primaryColumnName))
-                        primaryColumn = column;
                 }
 
                 // add to tables
                 tables.add(new Table(tableName, tableColumns,
-                    primaryColumn, new HashMap<Column, Table>()));
+                    new ArrayList<Column>(), new HashMap<Column, Table>()));
             }
 
-            // foreign keys
+            // keys
             for (Table table : tables) {
+                // primary keys
+                ResultSet resultPrimary =
+                    metaData.getPrimaryKeys(dbName, null, table.getName());
+                while (resultPrimary.next()) {
+                    Column primaryColumn = table.getColumn(
+                        resultPrimary.getString("COLUMN_NAME"));
+                    table.primaryColumns.add(primaryColumn);
+                }
+
+                // foreign keys
                 ResultSet resultForeign =
                     metaData.getImportedKeys(dbName, null, table.getName());
                 while (resultForeign.next()) {
@@ -448,8 +448,8 @@ public class Database {
         private String name;
         // all attributes in the table
         private List<Column> columns;
-        // the primary key of the table
-        private Column primaryColumn;
+        // the primary keys of the table
+        private List<Column> primaryColumns;
         // all foreign keys in the table, and the table they belong to
         private Map<Column, Table> foreignMap;
 
@@ -460,11 +460,11 @@ public class Database {
          */
         public Table(
             String name, List<Column> columns,
-            Column primaryColumn, Map<Column, Table> foreignMap
+            List<Column> primaryColumns, Map<Column, Table> foreignMap
         ) {
             this.name = name;
             this.columns = columns;
-            this.primaryColumn = primaryColumn;
+            this.primaryColumns = primaryColumns;
             this.foreignMap = foreignMap;
         }
 
@@ -506,10 +506,10 @@ public class Database {
         }
 
         /**
-         * @return the column of the primary key
+         * @return a list of all columns of primary keys
          */
-        public Column getPrimaryColumn() {
-            return primaryColumn;
+        public List<Column> getPrimaryColumns() {
+            return new ArrayList<Column>(primaryColumns);
         }
 
         /**

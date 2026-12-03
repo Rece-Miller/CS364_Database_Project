@@ -134,7 +134,7 @@ public class CreateMenu extends JPanel {
             // create GUI components
             label = new JLabel(
                 column.getName() + " (" + column.getType() + ")" +
-                (column.equals(table.getPrimaryColumn()) ?
+                (table.getPrimaryColumns().contains(column) ?
                     " (PRIMARY KEY)" : "") +
                 (table.getForeignColumns().contains(column) ?
                     " (FOREIGN KEY)" : ""));

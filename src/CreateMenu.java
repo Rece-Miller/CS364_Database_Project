@@ -78,11 +78,11 @@ public class CreateMenu extends JPanel {
         // for each column
         for (Database.Column column : table.getColumns()) {
             // create a GUI field
-            ColumnField columnField = new ColumnField(column);
+            ColumnField columnField = new ColumnField(table, column);
             columnFields.add(columnField);
-
             // create the field's row
-            JPanel row = new JPanel(new FlowLayout(FlowLayout.CENTER));
+            JPanel row = new JPanel(new GridLayout(1, 2, 10, 0));
+            columnField.label.setHorizontalAlignment(SwingConstants.RIGHT);
             row.add(columnField.label);
             row.add(columnField.inputField);
             add(row);
@@ -125,14 +125,19 @@ public class CreateMenu extends JPanel {
 
         /**
          * Constructs a ColumnField.
-         * @parm column the database column to create GUI components for
+         * @param column the database column to create GUI components for
+         * @param table the table the column belongs to
          */
-        public ColumnField(Database.Column column) {
+        public ColumnField(Database.Table table, Database.Column column) {
             this.column = column;
 
             // create GUI components
             label = new JLabel(
-                column.getName() + " (" + column.getType() + ")");
+                column.getName() + " (" + column.getType() + ")" +
+                (column.equals(table.getPrimaryColumn()) ?
+                    " (PRIMARY KEY)" : "") +
+                (table.getForeignColumns().contains(column) ?
+                    " (FOREIGN KEY)" : ""));
             inputField = new JTextField(15);
         }
     }

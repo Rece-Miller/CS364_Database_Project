@@ -90,20 +90,49 @@ public class Database {
                 String tableName = resultTables.getString("TABLE_NAME");
                 ArrayList<Column> tableColumns = new ArrayList<Column>();
 
+                // primary key
+                ResultSet resultPrimary =
+                    metaData.getPrimaryKeys(dbName, null, tableName);
+                resultPrimary.next();
+                String primaryColumnName =
+                    resultPrimary.getString("COLUMN_NAME");
+                Column primaryColumn = null;
+
+                // get columns
                 ResultSet resultColumns =
                     metaData.getColumns(dbName, null, tableName, "%");
                 while (resultColumns.next()) {
-                    tableColumns.add(new Column(
+                    Column column = new Column(
                         resultColumns.getString("COLUMN_NAME"),
                         resultColumns.getString("TYPE_NAME"),
-                        resultColumns.getInt("COLUMN_SIZE")));
+                        resultColumns.getInt("COLUMN_SIZE"));
+                    tableColumns.add(column);
+                    if (column.getName().equals(primaryColumnName))
+                        primaryColumn = column;
                 }
 
-                tables.add(new Table(tableName, tableColumns));
+                // add to tables
+                tables.add(new Table(tableName, tableColumns,
+                    primaryColumn, new HashMap<Column, Table>()));
             }
+
+            // foreign keys
+            for (Table table : tables) {
+                ResultSet resultForeign =
+                    metaData.getImportedKeys(dbName, null, table.getName());
+                while (resultForeign.next()) {
+                    Column column = table.getColumn(
+                        resultForeign.getString("FKCOLUMN_NAME"));
+                    Table foreignTable = getTable(
+                        resultForeign.getString("PKTABLE_NAME"));
+                    table.foreignMap.put(column, foreignTable);
+                }
+            }
+
             return true;
         } catch (Exception e) {
             System.err.println("Error: Failed to get tables"); 
+            System.err.println(e.getMessage());
             tables = null;
             return false;
         }
@@ -419,15 +448,24 @@ public class Database {
         private String name;
         // all attributes in the table
         private List<Column> columns;
+        // the primary key of the table
+        private Column primaryColumn;
+        // all foreign keys in the table, and the table they belong to
+        private Map<Column, Table> foreignMap;
 
         /**
          * Constructs a Table.
          * @param name    the name of the table
          * @param columns a list of all columns in the table
          */
-        public Table(String name, List<Column> columns) {
+        public Table(
+            String name, List<Column> columns,
+            Column primaryColumn, Map<Column, Table> foreignMap
+        ) {
             this.name = name;
             this.columns = columns;
+            this.primaryColumn = primaryColumn;
+            this.foreignMap = foreignMap;
         }
 
         /**
@@ -465,6 +503,27 @@ public class Database {
                 if (column.getName().equals(columnName)) return column;
             }
             return null;
+        }
+
+        /**
+         * @return the column of the primary key
+         */
+        public Column getPrimaryColumn() {
+            return primaryColumn;
+        }
+
+        /**
+         * @return a list of all columns of foreign keys
+         */
+        public List<Column> getForeignColumns() {
+            return new ArrayList<Column>(foreignMap.keySet());
+        }
+
+        /**
+         * @return the table a foreign key belongs to
+         */
+        public Table getForeignTable(Column foreignColumn) {
+            return foreignMap.get(foreignColumn);
         }
     }
 

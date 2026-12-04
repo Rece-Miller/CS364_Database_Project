@@ -8,7 +8,7 @@ public class App extends JFrame {
     // menus and UI elements
     private CreateMenu createMenu;
     private ReadMenu readMenu;
-    private JPanel selectedMenu;
+    private Menu selectedMenu;
     private JPanel menuPanel;
 
     /**
@@ -66,10 +66,13 @@ public class App extends JFrame {
      * Changes the currently active menu.
      * @param menu The menu to change to
      */
-    private void changeMenu(JPanel menu) {
+    private void changeMenu(Menu menu) {
         if (selectedMenu != null) menuPanel.remove(selectedMenu);
         selectedMenu = menu;
-        if (selectedMenu != null) menuPanel.add(selectedMenu);
+        if (selectedMenu != null) {
+            menuPanel.add(selectedMenu);
+            selectedMenu.open();
+        }
         menuPanel.revalidate();
         menuPanel.repaint();
     }

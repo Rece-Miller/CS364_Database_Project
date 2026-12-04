@@ -10,7 +10,7 @@ import java.util.List;
 /**
  * A menu used for creating tuples in the database.
  */
-public class ReadMenu extends JPanel {
+public class ReadMenu extends Menu {
     private Database database;
 
     // UI elements
@@ -70,6 +70,14 @@ public class ReadMenu extends JPanel {
         footer.add(new JButton("Use As Custom Table"));
         footer.add(new JButton("Add Tuple To Table"));
         add(footer);
+    }
+
+    /**
+     * Executes when opened
+     */
+    @Override
+    public void open() {
+        changeTable();
     }
 
     private void changeTable() {

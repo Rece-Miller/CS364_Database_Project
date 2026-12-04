@@ -8,6 +8,7 @@ public class App extends JFrame {
     // menus and UI elements
     private CreateMenu createMenu;
     private ReadMenu readMenu;
+    private DeleteMenu deleteMenu;
     private Menu selectedMenu;
     private JPanel menuPanel;
 
@@ -18,6 +19,7 @@ public class App extends JFrame {
         // menus
         createMenu = new CreateMenu(database);
         readMenu = new ReadMenu(database);
+        deleteMenu = new DeleteMenu(database);
         selectedMenu = null;
 
         // set style
@@ -46,7 +48,7 @@ public class App extends JFrame {
 
         // delete menu
         JButton deleteMenuButton = new JButton("Delete");
-        deleteMenuButton.addActionListener(e -> changeMenu(null));
+        deleteMenuButton.addActionListener(e -> changeMenu(deleteMenu));
         selectPanel.add(deleteMenuButton);
 
         // panel for the current menu

@@ -202,6 +202,47 @@ public class Database {
         }
     }
 
+    /**
+     * Deletes a tuple.
+     * @param table the table to delete the tuple from
+     * @param keys  a map that maps primary column names to their values
+     */
+    public void deleteTuple(Table table, Map<String, String> keys) {
+        // get primary column names
+        List<Column> primaryColumns = table.getPrimaryColumns();
+
+        // build the SQL statement
+        StringBuilder sql = new StringBuilder("DELETE FROM ");
+        sql.append(table.getName()).append(" WHERE ");
+        for (int i = 0; i < primaryColumns.size(); i++) {
+            Column primaryColumn = primaryColumns.get(i);
+            sql.append(primaryColumn.getName()).append(" = ?");
+            if (i < primaryColumns.size() - 1) sql.append(" AND ");
+        }
+
+        try {
+            PreparedStatement stmt =
+                connection.prepareStatement(sql.toString());
+
+            for (int i = 0; i < primaryColumns.size(); i++) {
+                Database.Column primaryColumn = primaryColumns.get(i);
+                // value of the column as a string
+                String stringValue = keys.get(primaryColumn.getName());
+                // query index (1 indexed)
+                int index = i + 1;
+
+                // set value according to its type
+                setStmtValue(stmt, index, primaryColumn, stringValue);
+            }
+            // execute the insertion
+            stmt.executeUpdate();
+            System.out.println("Tuple deleted");
+        } catch(Exception e) {
+            System.err.println("Error: Deletion failed");
+            System.err.println("Msg: " + e.getMessage());
+        }
+    }
+
     // TODO: query for multiple tables joined on keys?
     /**
      * Runs a query on a table with filters.

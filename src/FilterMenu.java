@@ -7,6 +7,7 @@ import java.util.List;
 
 public class FilterMenu extends JFrame {
         private Database database;
+        // current active table
         private Database.Table table;
 
         // UI elements
@@ -61,6 +62,10 @@ public class FilterMenu extends JFrame {
             pack();
         }
 
+        /**
+         * Sets the current active table.
+         * Does nothing if the table is the same, clears fields if different.
+         */
         public void setTable(Database.Table table) {
             if (this.table != null && table != null &&
                 this.table.getName().equals(table.getName())
@@ -74,10 +79,16 @@ public class FilterMenu extends JFrame {
             pack();
         }
 
+        /**
+         * Add a listener for when the apply button is pressed.
+         */
         public void addApplyListener(ActionListener a) {
             apply.addActionListener(a);
         }
 
+        /**
+         * Set the fields based on a list of filters.
+         */
         public void setFilters(List<Database.Filter> filters) {
             if (table == null) return;
             fields.clear();
@@ -93,6 +104,10 @@ public class FilterMenu extends JFrame {
             pack();
         }
 
+        /**
+         * Get the filters from the input fields.
+         * @return a list of filters
+         */
         public List<Database.Filter> getFilters() {
             ArrayList<Database.Filter> filters =
                 new ArrayList<Database.Filter>();

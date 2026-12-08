@@ -78,13 +78,16 @@ public class ReadMenu extends MenuPanel {
     }
 
     /**
-     * Executes when opened
+     * Executes when opened.
      */
     @Override
     public void open() {
         changeTable();
     }
 
+    /**
+     * Handles the logic for the selected table changing.
+     */
     private void changeTable() {
         // reset
         removeAll();

@@ -8,7 +8,7 @@ import java.util.List;
 /**
  * A menu used for creating tuples in the database.
  */
-public class ReadMenu extends Menu {
+public class ReadMenu extends MenuPanel {
     private Database database;
 
     // UI elements

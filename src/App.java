@@ -9,7 +9,7 @@ public class App extends JFrame {
     private CreateMenu createMenu;
     private ReadMenu readMenu;
     private DeleteMenu deleteMenu;
-    private Menu selectedMenu;
+    private MenuPanel selectedMenu;
     private JPanel menuPanel;
 
     /**
@@ -68,7 +68,7 @@ public class App extends JFrame {
      * Changes the currently active menu.
      * @param menu The menu to change to
      */
-    private void changeMenu(Menu menu) {
+    private void changeMenu(MenuPanel menu) {
         if (selectedMenu != null) menuPanel.remove(selectedMenu);
         selectedMenu = menu;
         if (selectedMenu != null) {

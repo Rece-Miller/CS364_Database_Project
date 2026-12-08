@@ -6,7 +6,7 @@ import java.util.ArrayList;
 /**
  * A menu used for creating tuples in the database.
  */
-public abstract class ModifyMenu extends Menu {
+public abstract class ModifyMenu extends MenuPanel {
     protected Database database;
 
     // all columns for the current table

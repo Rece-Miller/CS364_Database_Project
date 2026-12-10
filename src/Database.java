@@ -2,6 +2,7 @@ import java.sql.*;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 
 /*
@@ -243,16 +244,15 @@ public class Database {
         }
     }
 
-    // TODO: query for multiple tables joined on keys?
     /**
-     * Runs a query on a table with filters.
+     * Creates a query on a table with filters.
      * @param table   the table to run the query on
      * @param filters a list of filters to apply
-     * @return a list of all returned tuples
+     * @return the query as an SQL string (? in place of fields)
      */
-    public List<Tuple> runQuery(Table table, List<Filter> filters) {
-        StringBuilder query = new StringBuilder("SELECT * FROM");
-        query.append(" ").append(table.getName());
+    public String createQuery(Table table, List<Filter> filters) {
+        StringBuilder query = new StringBuilder("SELECT * FROM ");
+        query.append(table.getName());
 
         // convert filters to a WHERE clause
         if (filters != null && !filters.isEmpty()) {
@@ -268,13 +268,21 @@ public class Database {
             }
         }
 
-        try {
-            // tuple list to return
-            ArrayList<Tuple> tuples = new ArrayList<Tuple>();
+        return query.toString();
+    }
 
-            // create the statement
-            PreparedStatement stmt =
-                connection.prepareStatement(query.toString());
+    /**
+     * Creates a prepared statement on a table with filters.
+     * @param tables  the table to run the query on
+     * @param filters a list of filters to apply
+     * @return the prepared statement for the query
+     */
+    public PreparedStatement createStatement(
+        Table table, List<Filter> filters
+    ) {
+        try {
+            PreparedStatement stmt = 
+                connection.prepareStatement(createQuery(table, filters));
 
             // fill in WHERE clause values
             for (int i = 0; i < filters.size(); i++) {
@@ -282,14 +290,32 @@ public class Database {
                 Filter filter = filters.get(i);
                 Column column = table.getColumn(filter.columnName);
                 
-                // the value as a string
-                String stringValue = filter.getValue();
-                // query index (1 indexed)
-                int index = i + 1;
-
                 // set value according to its type
-                setStmtValue(stmt, index, column, stringValue);
+                setStmtValue(stmt, i + 1, column, filter.getValue());
             }
+
+            return stmt;
+        } catch(Exception e) {
+            System.err.println("Error");
+            System.err.println("Msg: " + e.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Runs a query on a table with filters.
+     * @param table   the table to run the query on
+     * @param filters a list of filters to apply
+     * @return a list of all returned tuples
+     */
+    public List<Tuple> runQuery(Table table, List<Filter> filters) {
+        try {
+            // tuple list to return
+            ArrayList<Tuple> tuples = new ArrayList<Tuple>();
+
+            // get the statement
+            PreparedStatement stmt = createStatement(table, filters);
+            System.out.println(stmt.toString().split(": ", 2)[1]);
 
             // run the query
             ResultSet results = stmt.executeQuery();
@@ -352,12 +378,89 @@ public class Database {
     }
 
     /**
+     * Creates a new table based on multiple tables joined on keys.
+     * The name is the SQL with JOIN and ON clauses.
+     * The columns are renamed to <TableName>.<ColumnName>
+     * @param tables the list of tables to join
+     */
+    public Table joinTables(List<Table> tables) {
+        // initialze table attributes
+        StringBuilder name = new StringBuilder();
+        ArrayList<Column> columns = new ArrayList<>();
+
+        // fill JOIN clauses
+        for (int i = 0; i < tables.size(); i++) {
+            Table table = tables.get(i);
+            name.append(table.getName());
+            if (i < tables.size() - 1) name.append(" JOIN ");
+        }
+        if (tables.size() != 1) name.append(" ON ");
+
+        HashMap<String, String> joins = new HashMap<>();
+
+        // fill ON clause
+        for (int i = 0; i < tables.size(); i++) {
+            Table a = tables.get(i);
+            List<Column> afc = a.getForeignColumns();
+
+            for (int j = 0; j < tables.size(); j++) {
+                if (i == j) continue;
+                Table b = tables.get(j);
+                List<Column> bpc = b.getPrimaryColumns();
+
+                // join each foreign key with its primary key, if it exists
+                for (Column foreignColumn : afc) {
+                    for (Column primaryColumn : bpc) {
+                        if (!foreignColumn.getName().equals(
+                             primaryColumn.getName())) continue;
+                        
+                        // get new names
+                        String col1 = a.getName() + "." + foreignColumn.getName();
+                        String col2 = b.getName() + "." + foreignColumn.getName();
+
+                        // only add if not already added in reverse
+                        String o1 = joins.get(col1);
+                        String o2 = joins.get(col2);
+                        if (o1 != null && o1.equals(col2)) continue;
+                        if (o2 != null && o2.equals(col1)) continue;
+                        joins.put(col1, col2);
+
+                        // add
+                        name.append(col1)
+                            .append(" = ")
+                            .append(col2)
+                            .append(" AND ");
+                    }
+                }
+            }
+        }
+
+        // remove extra
+        if (name.toString().endsWith(" AND "))
+            name.setLength(name.length() - 5);
+        if (name.toString().endsWith(" ON "))
+            name.setLength(name.length() - 4);
+
+        // add new columns
+        for (Table table : tables) {
+            for (Column column : table.getColumns()) {
+                columns.add(new Column(
+                    table.getName() + "." + column.getName(),
+                    column.getType(),
+                    column.getSize()));
+            }
+        }
+
+        return new Table(name.toString(), columns,
+            new ArrayList<>(), new HashMap<>());
+    }
+
+    /**
      * Returns a table based on its name.
      * @param tableName the name of the table
      * @return the table
      */
     public Table getTable(String tableName) {
-        // TODO: use a map?
         for (Table table : tables) {
             if (table.getName().equals(tableName)) return table;
         }
@@ -510,6 +613,17 @@ public class Database {
         }
 
         /**
+         * @return whether two tables are equal
+         */
+        @Override
+        public boolean equals(Object other) {
+            if (other == null) return false;
+            if (other instanceof Table table)
+                return name.equals(table.getName());
+            return false;
+        }
+
+        /**
          * @return the name of the table
          */
         public String getName() { return name; }
@@ -539,7 +653,6 @@ public class Database {
          * @return the column
          */
         public Column getColumn(String columnName) {
-            // TODO: use a map?
             for (Column column : columns) {
                 if (column.getName().equals(columnName)) return column;
             }

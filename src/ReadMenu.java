@@ -13,12 +13,13 @@ public class ReadMenu extends MenuPanel {
 
     // UI elements
     private JPanel header;
-    private JPanel footer;
-    private JComboBox<String> tableSelect;
 
     // filter information
     private FilterMenu filterMenu;
     private List<Database.Filter> filters;
+
+    // table information
+    private TableMenu tableMenu;
 
     /**
      * Constructs the read menu.
@@ -30,51 +31,31 @@ public class ReadMenu extends MenuPanel {
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
         header = new JPanel(new FlowLayout(FlowLayout.CENTER));
 
-        // all tables
-        List<Database.Table> tables = database.getTables();
-
-        // table options
-        // TODO: allow multiple tables to be selected and join on keys?
-        String[] tableOptions = new String[tables.size() + 1];
-        tableOptions[0] = "Select Table";
-
-        // populate the table options
-        for (int i = 0; i < tables.size(); i++) {
-            tableOptions[i + 1] = tables.get(i).getName();
-        }
-
-        // table selector
-        tableSelect = new JComboBox<String>(tableOptions);
-        tableSelect.addActionListener(e -> {
-            filters.clear();
-            filterMenu.setVisible(false);
+        // table menu
+        JButton tableButton = new JButton("Tables");
+        tableButton.addActionListener(e -> openTables());
+        tableMenu = new TableMenu(database);
+        tableMenu.addApplyListener(e -> {
             changeTable();
+            tableMenu.setVisible(false);
         });
 
         // filter menu
         JButton filterButton = new JButton("Filters");
-        filterMenu = null;
         filters = new ArrayList<Database.Filter>();
         filterButton.addActionListener(e -> openFilters());
-
-        // add header
-        header = new JPanel(new FlowLayout(FlowLayout.CENTER));
-        header.add(tableSelect);
-        header.add(filterButton);
-        add(header);
-
-        // add footer
-        // TODO: implement buttons?
-        footer = new JPanel(new FlowLayout(FlowLayout.CENTER));
-        footer.add(new JButton("Use As Custom Table"));
-        footer.add(new JButton("Add Tuple To Table"));
-        add(footer);
-
         filterMenu = new FilterMenu(database);
         filterMenu.addApplyListener(e -> {
             filters = filterMenu.getFilters();
             changeTable();
+            filterMenu.setVisible(false);
         });
+
+        // add header
+        header = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        header.add(tableButton);
+        header.add(filterButton);
+        add(header);
     }
 
     /**
@@ -92,25 +73,22 @@ public class ReadMenu extends MenuPanel {
         // reset
         removeAll();
         
-        // get selected table name
-        String tableName = (String) tableSelect.getSelectedItem();
-        filterMenu.setTable(database.getTable(tableName));
+        // get selected table
+        Database.Table table = tableMenu.getTable();
+        if (filterMenu.setTable(table)) filters.clear();
 
         // if none then add back all but the table 
-        if (tableName.equals("Select Table")) {
+        if (table == null) {
             add(header);
-            add(footer);
             revalidate();
             repaint();
             return;
         }
 
-        // get table and columns
-        Database.Table table = database.getTable(tableName);
+        // get columns
         List<Database.Column> columns = table.getColumns();
 
         // create an uneditable table
-        // TODO: make table editable and reflect changes in database?
         DefaultTableModel tableModel =
             new DefaultTableModel(table.getColumnNames().toArray(), 0
         ) {
@@ -124,7 +102,6 @@ public class ReadMenu extends MenuPanel {
         List<Database.Tuple> tuples = database.runQuery(table, filters);
 
         // add tuples to the table
-        // TODO: add button for each tuple to remove it?
         for (Database.Tuple tuple : tuples) {
             // get column values
             String[] values = new String[columns.size()];
@@ -157,7 +134,6 @@ public class ReadMenu extends MenuPanel {
         add(new JScrollPane(jTable,
             JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
             JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED));
-        add(footer);
         revalidate();
         repaint();
     }
@@ -168,11 +144,23 @@ public class ReadMenu extends MenuPanel {
     private void openFilters() {
         // do not open when already open or an invalid table is selected
         if (filterMenu.isVisible()) return;
-        String tableName = (String) tableSelect.getSelectedItem();
-        if (tableName.equals("Select Table")) return;
+        Database.Table table = tableMenu.getTable();
+        if (table == null) return;
 
         // open menu
         filterMenu.setLocationRelativeTo(this);
         filterMenu.setVisible(true);
+    }
+
+    /**
+     * Opens a new window for choosing tables.
+     */
+    private void openTables() {
+        // do not open when already open
+        if (tableMenu.isVisible()) return;
+
+        // open menu
+        tableMenu.setLocationRelativeTo(this);
+        tableMenu.setVisible(true);
     }
 }

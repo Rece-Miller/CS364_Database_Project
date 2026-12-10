@@ -65,11 +65,12 @@ public class FilterMenu extends JFrame {
         /**
          * Sets the current active table.
          * Does nothing if the table is the same, clears fields if different.
+         * @return whether the table changed
          */
-        public void setTable(Database.Table table) {
+        public boolean setTable(Database.Table table) {
             if (this.table != null && table != null &&
                 this.table.getName().equals(table.getName())
-            ) return;
+            ) return false;
             this.table = table;
             fields.clear();
             panel.removeAll();
@@ -77,6 +78,7 @@ public class FilterMenu extends JFrame {
             panel.revalidate();
             panel.repaint();
             pack();
+            return true;
         }
 
         /**

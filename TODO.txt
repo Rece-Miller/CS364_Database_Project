@@ -6,3 +6,7 @@ Create an update menu in UpdateMenu.java that potentially extends ModifyMenu
     Allow for table to be selected and then primary keys to be entered
     Potentially have a button that adds input fields and fills them with the tuple's current information
     Have a button to apply the update
+
+Add buttons below the table in the read menu
+    These buttons activate a popup (like the filter and table menus) to enter parameters
+    These parameters get added into predefined advanced queries

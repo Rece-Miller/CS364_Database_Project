@@ -38,7 +38,7 @@ public class FilterMenu extends JFrame {
             footer.add(addFilter);
             addFilter.addActionListener(e -> {
                 if (table == null) return;
-                Field field = new Field(table, fields.size());
+                Field field = new Field(table);
                 fields.add(field);
 
                 // fix order and add
@@ -96,7 +96,7 @@ public class FilterMenu extends JFrame {
             fields.clear();
             panel.removeAll();
             for (int i = 0; i < filters.size(); i++) {
-                Field field = new Field(table, i, filters.get(i));
+                Field field = new Field(table, filters.get(i));
                 fields.add(field);
                 panel.add(field);
             }
@@ -123,8 +123,9 @@ public class FilterMenu extends JFrame {
          * Removes a filter.
          * @param index the index of the filter to remove
          */
-        private void removeField(int index) {
-            panel.remove(fields.remove(index));
+        private void removeField(Field field) {
+            fields.remove(field);
+            panel.remove(field);
             panel.revalidate();
             panel.repaint();
             pack();
@@ -146,7 +147,7 @@ public class FilterMenu extends JFrame {
              * @param table the table the filter applies to
              * @param index the index in the fields and filters lists
              */
-            public Field(Database.Table table, int index) {
+            public Field(Database.Table table) {
                 super(new FlowLayout(FlowLayout.CENTER));
 
                 // fill table options
@@ -161,7 +162,7 @@ public class FilterMenu extends JFrame {
 
                 // button to remove the filter
                 remove = new JButton("X");
-                remove.addActionListener(e -> removeField(index));
+                remove.addActionListener(e -> removeField(this));
 
                 // add to the field
                 add(columnSelect);
@@ -179,10 +180,10 @@ public class FilterMenu extends JFrame {
              * @param value  the right hand side of the operation
              */
             public Field(
-                Database.Table table, int index, String columnName,
+                Database.Table table, String columnName,
                 String symbol, String value
             ) {
-                this(table, index);
+                this(table);
                 columnSelect.setSelectedItem(columnName);
                 symbolSelect.setSelectedItem(symbol);
                 valueField.setText(value);
@@ -194,13 +195,9 @@ public class FilterMenu extends JFrame {
              * @param index  the index in the fields and filters lists
              * @param filter the filter to create from
              */
-            public Field(
-                Database.Table table, int index, 
-                Database.Filter filter
-            ) {
+            public Field(Database.Table table, Database.Filter filter) {
                 this(
                     table,
-                    index,
                     filter.getColumnName(),
                     filter.getSymbol(),
                     filter.getValue());

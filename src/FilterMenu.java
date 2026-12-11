@@ -49,7 +49,6 @@ public class FilterMenu extends JFrame {
                 panel.repaint();
 
                 // resize window as needed
-                // TODO: implement scrolling for many filters
                 pack();
             });
 
@@ -121,7 +120,7 @@ public class FilterMenu extends JFrame {
 
         /**
          * Removes a filter.
-         * @param index the index of the filter to remove
+         * @param field the field of the filter to remove
          */
         private void removeField(Field field) {
             fields.remove(field);
@@ -145,7 +144,6 @@ public class FilterMenu extends JFrame {
             /**
              * Constructs a Field.
              * @param table the table the filter applies to
-             * @param index the index in the fields and filters lists
              */
             public Field(Database.Table table) {
                 super(new FlowLayout(FlowLayout.CENTER));
@@ -174,7 +172,6 @@ public class FilterMenu extends JFrame {
             /**
              * Constructs a Field with starting values.
              * @param table the table it applies to
-             * @param index the index in the fields and filters lists
              * @param columnName the name of the attribute it applies to
              * @param symbol the mathematical operator
              * @param value  the right hand side of the operation
@@ -192,7 +189,6 @@ public class FilterMenu extends JFrame {
             /**
              * Constructs a Field from a filter.
              * @param table  the table the filter applies to
-             * @param index  the index in the fields and filters lists
              * @param filter the filter to create from
              */
             public Field(Database.Table table, Database.Filter filter) {

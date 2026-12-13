@@ -58,6 +58,15 @@ public abstract class ModifyMenu extends MenuPanel {
     }
 
     /**
+     * @return the currently selected table, null if none selected
+     */
+    protected Database.Table getTable() {
+        String tableName = (String) tableComboBox.getSelectedItem();
+        if (tableName.equals("Select Table")) return null;
+        return database.getTable(tableName);
+    }
+
+    /**
      * @return a JPanel that centers its children
      */
     protected JPanel centeredPanel(Component component) {
@@ -114,6 +123,22 @@ public abstract class ModifyMenu extends MenuPanel {
      * Adds column fields to the list
      */
     protected abstract void addColumns();
+
+    /**
+     * Sanitizes all column fields.
+     * @return true if any where invalid
+     */
+    protected boolean sanitizeFields() {
+        boolean invalid = false;
+        for (ColumnField columnField : columnFields) { 
+            String input = columnField.inputField.getText().trim();
+            String sanitized = 
+                Util.sanitizeInput(input, columnField.column.getType());
+            if (!input.equals(sanitized)) invalid = true;
+            columnField.inputField.setText(sanitized);
+        }
+        return invalid;
+    }
 
     /**
      * The GUI components for a database column.

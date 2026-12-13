@@ -7,6 +7,11 @@ public class DeleteMenu extends ModifyMenu {
 
     @Override
     protected void submit() {
+        if (sanitizeFields()) {
+            Util.showInvalidInput(this);
+            return;
+        };
+
         // get selected table
         String tableName = (String) tableComboBox.getSelectedItem();
         Database.Table table = database.getTable(tableName);

@@ -216,7 +216,7 @@ public class Database {
         sql.append(table.getName()).append(" WHERE ");
         for (int i = 0; i < primaryColumns.size(); i++) {
             Column primaryColumn = primaryColumns.get(i);
-            sql.append(primaryColumn.getName()).append(" = ?");
+            sql.append(primaryColumn.getName()).append(" <=> ?");
             if (i < primaryColumns.size() - 1) sql.append(" AND ");
         }
 
@@ -278,7 +278,7 @@ public class Database {
         // fill in keys
         for (int i = 0; i < primaryColumns.size(); i++) {
             Column primaryColumn = primaryColumns.get(i);
-            sql.append(primaryColumn.getName()).append(" = ?");
+            sql.append(primaryColumn.getName()).append(" <=> ?");
             if (i < primaryColumns.size() - 1) sql.append(" AND ");
         }
 
@@ -334,10 +334,13 @@ public class Database {
             query.append(" WHERE");
             for (int i = 0; i < filters.size(); i++) {
                 Filter filter = filters.get(i);
+                String symbol = filter.getSymbol();
+                if (symbol.equals("=")) symbol = "<=>";
+
                 query.append(" ")
                      .append(filter.getColumnName())
                      .append(" ")
-                     .append(filter.getSymbol())
+                     .append(symbol)
                      .append(" ?");
                 if (i != filters.size() - 1) query.append(" AND");
             }

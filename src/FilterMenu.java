@@ -2,6 +2,7 @@ import javax.swing.*;
 
 import java.awt.*;
 import java.awt.event.ActionListener;
+import java.awt.event.ActionEvent;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -15,12 +16,14 @@ public class FilterMenu extends JFrame {
         private JPanel panel;
         private JPanel footer;
         private JButton apply;
+        private boolean valid;
 
         public FilterMenu(Database database) {
             // settings
             super("Filters");
             this.database = database;
             this.table = null;
+            this.valid = false;
             setDefaultCloseOperation(JFrame.HIDE_ON_CLOSE);
             fields = new ArrayList<Field>();
 
@@ -53,7 +56,25 @@ public class FilterMenu extends JFrame {
             });
 
             // button to apply the filters
-            apply = new JButton("Apply");
+            apply = new JButton("Apply") {
+                @Override
+                protected void fireActionPerformed(ActionEvent e) {
+                    valid = true;
+                    for (Field field : fields) {
+                        Database.Column column = table.getColumn(
+                            (String) field.columnSelect.getSelectedItem());
+
+                        String input = field.valueField.getText().trim();
+                        String sanitized =
+                            Util.sanitizeInput(input, column.getType());
+                        if (!input.equals(sanitized)) valid = false;
+                        field.valueField.setText(sanitized);
+                    }
+                    if (!valid) Util.showInvalidInput(this);
+
+                    super.fireActionPerformed(e);
+                }
+            };
             footer.add(apply);
 
             panel.add(footer);
@@ -85,6 +106,13 @@ public class FilterMenu extends JFrame {
          */
         public void addApplyListener(ActionListener a) {
             apply.addActionListener(a);
+        }
+
+        /**
+         * @return whether the inputs were valid
+         */
+        public boolean isValid() {
+            return valid;
         }
 
         /**
@@ -154,7 +182,7 @@ public class FilterMenu extends JFrame {
 
                 // possible operators
                 symbolSelect = new JComboBox<String>(new String[]{
-                    "=", "!=", "<", "<=", ">", ">="
+                    "=", "!=", "<", "<=", ">", ">=", "LIKE"
                 });
                 valueField = new JTextField(15);
 

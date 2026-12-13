@@ -28,10 +28,10 @@ public class UpdateMenu extends ModifyMenu {
         removeAll();
         add(centeredPanel(tableComboBox));
 
-        String tableName = (String) tableComboBox.getSelectedItem();
+        Database.Table table = getTable();
 
         // skip prompt selection
-        if (tableName.equals("Select Table")) {
+        if (table == null) {
             revalidate();
             repaint();
             return;
@@ -61,9 +61,15 @@ public class UpdateMenu extends ModifyMenu {
 
     @Override
     protected void submit() {
+        boolean invalid1 = sanitizeFields();
+        boolean invalid2 = sanitizeSetFields();
+        if (invalid1 || invalid2) {
+            Util.showInvalidInput(this);
+            return;
+        };
+
         // get selected table
-        String tableName = (String) tableComboBox.getSelectedItem();
-        Database.Table table = database.getTable(tableName);
+        Database.Table table = getTable();
 
         // key map
         HashMap<String, String> keys = new HashMap<String, String>();
@@ -90,8 +96,7 @@ public class UpdateMenu extends ModifyMenu {
     @Override
     protected void addColumns() {
         // get selected table
-        String tableName = (String) tableComboBox.getSelectedItem();
-        Database.Table table = database.getTable(tableName);
+        Database.Table table = getTable();
 
         for (Database.Column column : table.getPrimaryColumns()) {
             ColumnField columnField = new ColumnField(table, column);
@@ -103,8 +108,7 @@ public class UpdateMenu extends ModifyMenu {
      * Adds a setField to the UI.
      */
     private void addSetField() {
-        String tableName = (String) tableComboBox.getSelectedItem();
-        Database.Table table = database.getTable(tableName);
+        Database.Table table = getTable();
         
         SetField setField = new SetField(table);
 
@@ -128,6 +132,27 @@ public class UpdateMenu extends ModifyMenu {
         remove(setField);
         revalidate();
         repaint();
+    }
+
+    /**
+     * Sanitizes all set fields.
+     * @return true if any where invalid
+     */
+    protected boolean sanitizeSetFields() {
+        Database.Table table = getTable();
+
+        boolean invalid = false;
+        for (SetField setField : setFields) { 
+            String input = setField.valueField.getText().trim();
+            Database.Column column = table.getColumn(
+                (String) setField.columnSelect.getSelectedItem());
+
+            String sanitized = 
+                Util.sanitizeInput(input, column.getType());
+            if (!input.equals(sanitized)) invalid = true;
+            setField.valueField.setText(sanitized);
+        }
+        return invalid;
     }
 
     /**

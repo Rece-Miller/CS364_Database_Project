@@ -2,7 +2,6 @@ import java.sql.*;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
 
 /*
@@ -185,7 +184,7 @@ public class Database {
                 connection.prepareStatement(sql.toString());
 
             for (int i = 0; i < columns.size(); i++) {
-                Database.Column column = columns.get(i);
+                Column column = columns.get(i);
                 // value of the column as a string
                 String stringValue = vars.get(column.getName());
                 // query index (1 indexed)
@@ -226,7 +225,7 @@ public class Database {
                 connection.prepareStatement(sql.toString());
 
             for (int i = 0; i < primaryColumns.size(); i++) {
-                Database.Column primaryColumn = primaryColumns.get(i);
+                Column primaryColumn = primaryColumns.get(i);
                 // value of the column as a string
                 String stringValue = keys.get(primaryColumn.getName());
                 // query index (1 indexed)
@@ -240,6 +239,82 @@ public class Database {
             System.out.println("Tuple deleted");
         } catch(Exception e) {
             System.err.println("Error: Deletion failed");
+            System.err.println("Msg: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Updates a tuple.
+     * @param table the table to update the tuple in
+     * @param keys  a map that maps primary column names to their values
+     * @param vars  a map that maps column names to their new values
+     */
+    public void updateTuple(
+        Table table, Map<String, String> keys,
+        Map<String, String> vars
+    ) {
+        // get primary column names
+        List<Column> primaryColumns = table.getPrimaryColumns();
+        List<Column> columns = table.getColumns();
+
+        // build the SQL statement
+        StringBuilder sql = new StringBuilder("UPDATE ");
+        sql.append(table.getName()).append(" SET ");
+
+        // fill in SET clause
+        for (int i = 0; i < columns.size(); i++) {
+            Column column = columns.get(i);
+            if (vars.get(column.getName()) == null) continue;
+            sql.append(column.getName()).append(" = ?");
+            if (i < columns.size() - 1) sql.append(", ");
+        }
+
+        // remove extra
+        if (sql.toString().endsWith(", "))
+            sql.setLength(sql.length() - 2);
+
+        sql.append(" WHERE ");
+
+        // fill in keys
+        for (int i = 0; i < primaryColumns.size(); i++) {
+            Column primaryColumn = primaryColumns.get(i);
+            sql.append(primaryColumn.getName()).append(" = ?");
+            if (i < primaryColumns.size() - 1) sql.append(" AND ");
+        }
+
+        try {
+            PreparedStatement stmt =
+                connection.prepareStatement(sql.toString());
+
+
+            // query index (1 indexed)
+            int index = 1;
+
+            for (int i = 0; i < columns.size(); i++) {
+                Column column = columns.get(i);
+                // value of the column as a string
+                String stringValue = vars.get(column.getName());
+                if (stringValue == null) continue;
+
+                // set value according to its type
+                setStmtValue(stmt, index++, column, stringValue);
+            }
+
+            for (int i = 0; i < primaryColumns.size(); i++) {
+                Column primaryColumn = primaryColumns.get(i);
+                // value of the column as a string
+                String stringValue = keys.get(primaryColumn.getName());
+
+                // set value according to its type
+                setStmtValue(stmt, index++, primaryColumn, stringValue);
+            }
+
+            System.out.println(stmt.toString().split(": ", 2)[1]);
+            // execute the update
+            stmt.executeUpdate();
+            System.out.println("Tuple updated");
+        } catch(Exception e) {
+            System.err.println("Error: Update failed");
             System.err.println("Msg: " + e.getMessage());
         }
     }

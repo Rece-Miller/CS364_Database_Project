@@ -54,7 +54,7 @@ public class Database {
                 url + dbName + "?", username, password);
             return populateTables();
         } catch (Exception e) {
-            System.err.println("Error: Connection failed");
+            Util.showError("Connection failed");
             return false;
         }
     }
@@ -68,9 +68,8 @@ public class Database {
             connection.close();
             tables = null;
             return true;
-        } catch (SQLException e) {
-            System.err.println("Error: Disconnect failed");
-            e.printStackTrace();
+        } catch (Exception e) {
+            Util.showError("Disconnect failed");
             return false;
         }
     }
@@ -131,8 +130,7 @@ public class Database {
 
             return true;
         } catch (Exception e) {
-            System.err.println("Error: Failed to get tables"); 
-            System.err.println(e.getMessage());
+            Util.showError("Failed to get tables"); 
             tables = null;
             return false;
         }
@@ -194,11 +192,10 @@ public class Database {
                 setStmtValue(stmt, index, column, stringValue);
             }
             // execute the insertion
+            Util.printPreparedStatement(stmt);
             stmt.executeUpdate();
-            System.out.println("Tuple created");
         } catch(Exception e) {
-            System.err.println("Error: Creation failed");
-            System.err.println("Msg: " + e.getMessage());
+            Util.showError(e);
         }
     }
 
@@ -235,11 +232,10 @@ public class Database {
                 setStmtValue(stmt, index, primaryColumn, stringValue);
             }
             // execute the insertion
+            Util.printPreparedStatement(stmt);
             stmt.executeUpdate();
-            System.out.println("Tuple deleted");
         } catch(Exception e) {
-            System.err.println("Error: Deletion failed");
-            System.err.println("Msg: " + e.getMessage());
+            Util.showError(e);
         }
     }
 
@@ -309,13 +305,11 @@ public class Database {
                 setStmtValue(stmt, index++, primaryColumn, stringValue);
             }
 
-            System.out.println(stmt.toString().split(": ", 2)[1]);
             // execute the update
+            Util.printPreparedStatement(stmt);
             stmt.executeUpdate();
-            System.out.println("Tuple updated");
         } catch(Exception e) {
-            System.err.println("Error: Update failed");
-            System.err.println("Msg: " + e.getMessage());
+            Util.showError(e);
         }
     }
 
@@ -374,8 +368,7 @@ public class Database {
 
             return stmt;
         } catch(Exception e) {
-            System.err.println("Error");
-            System.err.println("Msg: " + e.getMessage());
+            Util.showError(e);
             return null;
         }
     }
@@ -393,9 +386,9 @@ public class Database {
 
             // get the statement
             PreparedStatement stmt = createStatement(table, filters);
-            System.out.println(stmt.toString().split(": ", 2)[1]);
 
             // run the query
+            Util.printPreparedStatement(stmt);
             ResultSet results = stmt.executeQuery();
 
             while (results.next()) {
@@ -414,8 +407,7 @@ public class Database {
             }
             return tuples;
         } catch(Exception e) {
-            System.err.println("Error: Read failed");
-            System.err.println("Msg: " + e.getMessage());
+            Util.showError(e);
             return null;
         }
     }
@@ -438,19 +430,21 @@ public class Database {
                 return;
             }
             // set based on data type
-            String type = column.getType().toUpperCase();
-            if (type.contains("INT")) 
+            String type = Util.getFriendlyType(column.getType().toUpperCase());
+            if (type.equals("Integer")) 
                 stmt.setInt(index, Integer.parseInt(value));
-            else if (
-                type.contains("DOUBLE") ||
-                type.contains("FLOAT") ||
-                type.contains("DECIMAL")
-            ) stmt.setDouble(index, Double.parseDouble(value));
-            else stmt.setString(index, value);
+            else if (type.equals("Decimal"))
+                stmt.setDouble(index, Double.parseDouble(value));
+            else if (type.equals("True/False")) {
+                if (value.equals("True"))
+                    stmt.setBoolean(index, true);
+                else if (value.equals("False"))
+                    stmt.setBoolean(index, false);
+                else stmt.setNull(index, java.sql.Types.NULL);
+            } else stmt.setString(index, value);
         } catch (Exception e) {
-            System.err.println(
-                "Error: Typecast failed. (" +
-                value + " -> " + column.getType());
+            Util.showError(e);
+            // "Typecast failed: (" + value + " -> " + column.getType());
             e.printStackTrace();
         }
     }

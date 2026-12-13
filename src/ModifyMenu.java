@@ -158,11 +158,13 @@ public abstract class ModifyMenu extends MenuPanel {
 
             // create GUI components
             label = new JLabel(
-                column.getName() + " (" + column.getType() + ")" +
+                column.getName() + 
                 (table.getPrimaryColumns().contains(column) ?
-                    " (PRIMARY KEY)" : "") +
+                    " (Primary Key)" : "") +
                 (table.getForeignColumns().contains(column) ?
-                    " (FOREIGN KEY)" : ""));
+                    " (Foreign Key)" : "") +
+                " (" + Util.getFriendlyType(column.getType()) + ")");
+ 
             inputField = new JTextField(15);
         }
     }

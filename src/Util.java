@@ -37,7 +37,7 @@ public class Util {
         if (input.isEmpty() || input.toUpperCase().equals("NULL"))
             return "";
 
-        input = input.replaceAll("[^a-zA-Z0-9. _-]", "");
+        input = input.replaceAll("[^a-zA-Z0-9. _%-]", "");
 
         switch(type) {
             case "Text":

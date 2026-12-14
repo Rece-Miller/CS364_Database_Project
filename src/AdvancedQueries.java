@@ -24,6 +24,9 @@ public class AdvancedQueries extends JPanel {
         addQuery("Query 1", this::query1);
         addQuery("Query 2", this::query2);
         addQuery("Query 3", this::query3);
+        addQuery("Query 4", this::query4);
+        addQuery("Query 5", this::query5);
+        addQuery("Query 6", this::query6);
 
         for (JButton button : buttons) add(button);
     }
@@ -91,6 +94,84 @@ public class AdvancedQueries extends JPanel {
         FieldMenu menu = new FieldMenu(description, sql);
         menu.addField("StarId", "Integer");
         menu.addField("Minimum Number of Moons", "Integer");
+        menu.setVisible(true);
+    }
+
+    private void query4() {
+        String sql =
+            """
+            SELECT Galaxy.GalaxyId, COUNT(BlackHoleStar.StarId) AS NumberOfStars
+            FROM Galaxy
+            LEFT JOIN GalaxyBlackHole
+                ON Galaxy.GalaxyId = GalaxyBlackHole.GalaxyId
+            LEFT JOIN BlackHoleStar
+                ON GalaxyBlackHole.BlackHoleId = BlackHoleStar.BlackHoleId
+            LEFT JOIN Star
+                ON BlackHoleStar.StarId = Star.StarId
+            GROUP BY Galaxy.GalaxyId
+            HAVING COUNT(BlackHoleStar.StarId) >= ?;
+            """;
+
+        String description = 
+            "Lists every galaxy with the number " +
+            "of stars that orbit its black holes, " +
+            "including galaxies with no black holes, " +
+            "and keeping only the galaxies with at " +
+            "least a given amount of stars.";
+
+        FieldMenu menu = new FieldMenu(description, sql);
+        menu.addField("Minimum Amount of Stars", "Integer");
+        menu.setVisible(true);
+    }
+
+    private void query5() {
+        String sql =
+            """
+            SELECT PlanetMoon.PlanetId,
+                   COUNT(PlanetMoon.MoonId) AS NumberOfMoons
+            FROM StarPlanet JOIN PlanetMoon
+                ON StarPlanet.PlanetId = PlanetMoon.PlanetId
+            WHERE StarPlanet.StarId = ?
+            GROUP BY PlanetMoon.PlanetId
+            HAVING COUNT(PlanetMoon.MoonId) > (
+                SELECT COUNT(PlanetMoon.MoonId)
+                FROM StarPlanet JOIN PlanetMoon
+                    ON StarPlanet.PlanetId = PlanetMoon.PlanetId
+                WHERE StarPlanet.StarId = ?
+                GROUP BY PlanetMoon.PlanetId
+                ORDER BY COUNT(PlanetMoon.MoonId) DESC
+                LIMIT 1
+            )
+            """;
+
+        String description = 
+            "Determines which planets, if any, " +
+            "in solar system of StarA have more " +
+            "moons than the planet with the most " +
+            "moons in the solar system of StarB. ";
+
+        FieldMenu menu = new FieldMenu(description, sql);
+        menu.addField("StarAId", "Integer");
+        menu.addField("StarBId", "Integer");
+        menu.setVisible(true);
+    }
+
+    private void query6() {
+        String sql =
+            """
+            SELECT DISTINCT PlanetElement.NumProtons
+            FROM PlanetElement
+            WHERE PlanetElement.NumProtons NOT IN (
+                SELECT MoonElement.NumProtons
+                FROM MoonElement
+            )
+            """;
+
+        String description = 
+            "Finds the elements that are found on " +
+            "at least one planet but on no moons.";
+
+        FieldMenu menu = new FieldMenu(description, sql);
         menu.setVisible(true);
     }
 

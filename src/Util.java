@@ -11,6 +11,12 @@ public class Util {
         if (type == null || type.trim().isEmpty()) return "Text";
         type = type.toUpperCase().trim();
 
+        // handle already friendly
+        if (type.equals("INTEGER")) return "Integer";
+        if (type.equals("DECIMAL")) return "Decimal";
+        if (type.equals("TEXT")) return "Text";
+        if (type.equals("TRUE/FALSE")) return "True/False";
+
         if (type.contains("INT")) return "Integer";
 
         if (type.contains("DECIMAL") ||
@@ -71,7 +77,9 @@ public class Util {
      * @param component the parent UI component of the inputs
      */
     static void showInvalidInput(Component component) {
-        JFrame parent = (JFrame) SwingUtilities.getWindowAncestor(component);
+        JFrame parent = null;
+        if (component != null) parent =
+            (JFrame) SwingUtilities.getWindowAncestor(component);
         JDialog dialog = new JDialog(parent, "Invalid Input", true);
         dialog.setLayout(new BorderLayout(10, 10));
 

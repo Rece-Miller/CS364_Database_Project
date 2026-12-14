@@ -4,7 +4,6 @@ import java.awt.event.ActionListener;
 
 import java.util.List;
 import java.util.ArrayList;
-import java.util.HashMap;
 
 public class TableMenu extends JFrame {
     private Database database;
@@ -54,6 +53,14 @@ public class TableMenu extends JFrame {
 
         add(panel);
         pack();
+    }
+
+    public void clearTable() {
+        activeTables.clear();
+        builtTable = null;
+        for (Field field : fields) {
+            field.useButton.setSelected(false);
+        }
     }
 
     /**

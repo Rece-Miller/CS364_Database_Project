@@ -374,6 +374,75 @@ public class Database {
     }
 
     /**
+     * Runs a query.
+     * @param sql       the sql of the query
+     * @param types     the types associated with each '?' in sql
+     * @param strValues the values associated with each '?' in sql as strings
+     * @return a list of all returned tuples
+     */
+    public AdvancedQueryResult runAdvancedQuery(
+        String sql, List<String> types, List<String> strValues
+    ) {
+        try {
+            // tuple list to return
+            ArrayList<Tuple> tuples = new ArrayList<Tuple>();
+
+            PreparedStatement stmt = connection.prepareStatement(sql);
+
+            for (int i = 0; i < types.size(); i++) {
+                String type = types.get(i);
+                String value = strValues.get(i).trim();
+
+                if (type.equals("Integer")) {
+                    if (value.isEmpty()) value = "0";
+                    stmt.setInt(i + 1, Integer.parseInt(value));
+                } else if (type.equals("Decimal")) {
+                    if (value.isEmpty()) value = "0";
+                    stmt.setDouble(i + 1, Double.parseDouble(value));
+                } else if (type.equals("True/False")) {
+                    if (value.equals("True")) stmt.setBoolean(i + 1, true);
+                    else stmt.setBoolean(i + 1, false);
+                } else stmt.setString(i + 1, value);
+            }
+
+            // run the query
+            Util.printPreparedStatement(stmt);
+            ResultSet results = stmt.executeQuery();
+
+            ArrayList<Column> columns = new ArrayList<>();
+            ResultSetMetaData metaData = results.getMetaData();
+            for (int i = 1; i <= metaData.getColumnCount(); i++) {
+                Column column = new Column(
+                    metaData.getColumnLabel(i),
+                    metaData.getColumnTypeName(i),
+                    metaData.getPrecision(i)
+                );
+                columns.add(column);
+            }
+
+            while (results.next()) {
+                HashMap<String, String> values = new HashMap<String, String>();
+
+                // for each column
+                for (Column column : columns) {
+                    // add it to the values of the tuple
+                    String name = column.getName();
+                    String value = results.getString(name);
+                    values.put(name, value);
+                }
+
+                // add the tuple to the list
+                tuples.add(new Tuple(null, values));
+            }
+            
+            return new AdvancedQueryResult(tuples, columns);
+        } catch(Exception e) {
+            Util.showError(e);
+            return null;
+        }
+    }
+
+    /**
      * Runs a query on a table with filters.
      * @param table   the table to run the query on
      * @param filters a list of filters to apply
@@ -537,6 +606,16 @@ public class Database {
             if (table.getName().equals(tableName)) return table;
         }
         return null;
+    }
+
+    public class AdvancedQueryResult {
+        public List<Tuple> tuples;
+        public List<Column> columns;
+
+        public AdvancedQueryResult(List<Tuple> tuples, List<Column> columns) {
+            this.tuples = tuples;
+            this.columns = columns;
+        }
     }
 
     /**

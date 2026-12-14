@@ -13,6 +13,7 @@ public class ReadMenu extends MenuPanel {
 
     // UI elements
     private JPanel header;
+    private AdvancedQueries advancedQueries;
 
     // filter information
     private FilterMenu filterMenu;
@@ -58,6 +59,14 @@ public class ReadMenu extends MenuPanel {
         header.add(tableButton);
         header.add(filterButton);
         add(header);
+
+        // add footer
+        advancedQueries = new AdvancedQueries(database);
+        advancedQueries.addListener(e ->  {
+            tableMenu.clearTable();
+            advancedQueryTable();
+        });
+        add(advancedQueries);
     }
 
     /**
@@ -82,26 +91,67 @@ public class ReadMenu extends MenuPanel {
         // if none then add back all but the table 
         if (table == null) {
             add(header);
+            add(advancedQueries);
             revalidate();
             repaint();
             return;
         }
 
-        // get columns
-        List<Database.Column> columns = table.getColumns();
+        // get all tuples that satisfy the filters
+        List<Database.Tuple> tuples = database.runQuery(table, filters);
+
+        // add UI elements back in order
+        add(header);
+
+        addGraphicalTable(tuples, table.getColumns());
+
+        add(advancedQueries);
+        revalidate();
+        repaint();
+    }
+
+    private void advancedQueryTable() {
+        // get all tuples that satisfy the filters
+        List<Database.Tuple> tuples = advancedQueries.getTuples();
+        if (tuples == null) return;
+
+        // get all columns in returned table
+        List<Database.Column> columns = advancedQueries.getColumns();
+        if (columns == null) return;
+
+        // reset
+        removeAll();
+
+        // add UI elements back in order
+        add(header);
+
+        addGraphicalTable(tuples, columns);
+
+        add(advancedQueries);
+        revalidate();
+        repaint();
+
+        advancedQueries.clear();
+    }
+
+    private void addGraphicalTable(
+        List<Database.Tuple> tuples,
+        List<Database.Column> columns
+    ) {
+        List<String> names = new ArrayList<>();
+        for (Database.Column column : columns) {
+            names.add(column.getName());
+        }
 
         // create an uneditable table
         DefaultTableModel tableModel =
-            new DefaultTableModel(table.getColumnNames().toArray(), 0
+            new DefaultTableModel(names.toArray(), 0
         ) {
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
             }
         };
-
-        // get all tuples that satisfy the filters
-        List<Database.Tuple> tuples = database.runQuery(table, filters);
 
         // add tuples to the table
         for (Database.Tuple tuple : tuples) {
@@ -130,14 +180,10 @@ public class ReadMenu extends MenuPanel {
             col.setPreferredWidth(comp.getPreferredSize().width + 15);
         }
 
-        // add UI elements back in order
-        add(header);
         // enable scrolling for bigger tables
         add(new JScrollPane(jTable,
             JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
             JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED));
-        revalidate();
-        repaint();
     }
 
     /**
@@ -150,6 +196,7 @@ public class ReadMenu extends MenuPanel {
         if (table == null) return;
 
         // open menu
+        filterMenu.setTable(table);
         filterMenu.pack();
         filterMenu.setLocationRelativeTo(this);
         filterMenu.setVisible(true);

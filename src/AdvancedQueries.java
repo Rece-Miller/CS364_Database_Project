@@ -34,22 +34,22 @@ public class AdvancedQueries extends JPanel {
     private void query1() {
         String sql =
             """
-            SELECT Planet.PlanetId, COUNT(*) AS NumberOfMoons
-            FROM StarPlanet JOIN Planet JOIN PlanetMoon
-            ON StarPlanet.PlanetId = Planet.PlanetId
-                AND Planet.PlanetId = PlanetMoon.PlanetId
-            WHERE StarPlanet.StarId = ?
-            GROUP BY Planet.PlanetId
-            ORDER BY COUNT(*)
+            SELECT Planet.Name AS PlanetName, Element.Name AS ElementName,
+                   PlanetElement.PercentMass
+            FROM Planet JOIN PlanetElement JOIN Element ON
+                Planet.PlanetId = PlanetElement.PlanetId AND
+                PlanetElement.NumProtons = Element.NumProtons
+            WHERE PlanetElement.PlanetId = ?
+            ORDER BY PercentMass DESC
             LIMIT ?
             """;
 
         String description = 
-            "Identifies the total number of moons " +
-            "each planet has in a given solar system.";
+            "Finds the names of the most common " +
+            "elements by mass on a given planet.";
 
         FieldMenu menu = new FieldMenu(description, sql);
-        menu.addField("StarId", "Integer");
+        menu.addField("PlanetId", "Integer");
         menu.addField("Limit", "Integer");
         menu.setVisible(true);
     }
@@ -77,23 +77,20 @@ public class AdvancedQueries extends JPanel {
     private void query3() {
         String sql =
             """
-            SELECT Planet.PlanetId, COUNT(*) AS NumberOfMoons
-            FROM StarPlanet JOIN Planet JOIN PlanetMoon
-            ON StarPlanet.PlanetId = Planet.PlanetId
-                AND Planet.PlanetId = PlanetMoon.PlanetId
-            WHERE StarPlanet.StarId = ?
-            GROUP BY Planet.PlanetId
-            HAVING COUNT(*) > ?
+            SELECT Planet.Name AS PlanetName, COUNT(*) AS NumberOfElements
+            FROM Planet JOIN PlanetElement ON
+                Planet.PlanetId = PlanetElement.PlanetId
+            GROUP BY PlanetElement.PlanetId
+            HAVING COUNT(*) >= ?
+            ORDER BY COUNT(*) DESC
             """;
 
         String description = 
-            "Determines which planets " +
-            "in a given solar system have at " +
-            "least a given amount of moons.";
+            "Determines which planets have at least " +
+            "a certain number of elements on them.";
 
         FieldMenu menu = new FieldMenu(description, sql);
-        menu.addField("StarId", "Integer");
-        menu.addField("Minimum Number of Moons", "Integer");
+        menu.addField("Minimum Number of Elements", "Integer");
         menu.setVisible(true);
     }
 
@@ -109,7 +106,7 @@ public class AdvancedQueries extends JPanel {
             LEFT JOIN Star
                 ON BlackHoleStar.StarId = Star.StarId
             GROUP BY Galaxy.GalaxyId
-            HAVING COUNT(BlackHoleStar.StarId) >= ?;
+            HAVING COUNT(BlackHoleStar.StarId) >= ?
             """;
 
         String description = 
@@ -127,32 +124,22 @@ public class AdvancedQueries extends JPanel {
     private void query5() {
         String sql =
             """
-            SELECT PlanetMoon.PlanetId,
-                   COUNT(PlanetMoon.MoonId) AS NumberOfMoons
-            FROM StarPlanet JOIN PlanetMoon
-                ON StarPlanet.PlanetId = PlanetMoon.PlanetId
-            WHERE StarPlanet.StarId = ?
-            GROUP BY PlanetMoon.PlanetId
-            HAVING COUNT(PlanetMoon.MoonId) > (
-                SELECT COUNT(PlanetMoon.MoonId)
-                FROM StarPlanet JOIN PlanetMoon
-                    ON StarPlanet.PlanetId = PlanetMoon.PlanetId
-                WHERE StarPlanet.StarId = ?
-                GROUP BY PlanetMoon.PlanetId
-                ORDER BY COUNT(PlanetMoon.MoonId) DESC
-                LIMIT 1
+            SELECT Star.Name AS StarName, Star.Radius AS StarRadius
+            FROM Star
+            WHERE Star.Radius > (
+                SELECT Star.Radius
+                FROM Star
+                WHERE Star.StarId = ?
             )
+            ORDER BY Star.Radius DESC
             """;
 
         String description = 
-            "Determines which planets, if any, " +
-            "in solar system of StarA have more " +
-            "moons than the planet with the most " +
-            "moons in the solar system of StarB. ";
+            "Finds all stars that are " +
+            "bigger than a particular star.";
 
         FieldMenu menu = new FieldMenu(description, sql);
-        menu.addField("StarAId", "Integer");
-        menu.addField("StarBId", "Integer");
+        menu.addField("StarId", "Integer");
         menu.setVisible(true);
     }
 

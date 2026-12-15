@@ -1,11 +1,12 @@
 -- query 1
-SELECT Planet.PlanetId, COUNT(*) AS NumberOfMoons
-FROM StarPlanet JOIN Planet JOIN PlanetMoon
-ON StarPlanet.PlanetId = Planet.PlanetId AND Planet.PlanetId = PlanetMoon.PlanetId
-WHERE StarPlanet.StarId = 183
-GROUP BY Planet.PlanetId
-ORDER BY COUNT(*)
-LIMIT 5;
+SELECT Planet.Name AS PlanetName, Element.Name AS ElementName,
+       PlanetElement.PercentMass
+FROM Planet JOIN PlanetElement JOIN Element ON
+    Planet.PlanetId = PlanetElement.PlanetId AND
+    PlanetElement.NumProtons = Element.NumProtons
+WHERE PlanetElement.PlanetId = 4
+ORDER BY PercentMass DESC
+LIMIT 100;
 
 -- query 2
 SELECT Star.Color, AVG(Star.Mass) AS AverageMass, COUNT(*) AS NumberOfStars
@@ -15,12 +16,13 @@ ORDER BY AVG(Star.Mass) DESC
 LIMIT 5;
 
 -- query 3
-SELECT Planet.PlanetId, COUNT(*) AS NumberOfMoons
-FROM StarPlanet JOIN Planet JOIN PlanetMoon
-ON StarPlanet.PlanetId = Planet.PlanetId AND Planet.PlanetId = PlanetMoon.PlanetId
-WHERE StarPlanet.StarId = 183
+SELECT Planet.Name AS PlanetName,
+    COUNT(*) AS NumberOfElements
+FROM Planet JOIN PlanetElement ON
+    Planet.PlanetId = PlanetElement.PlanetId
 GROUP BY Planet.PlanetId
-HAVING COUNT(*) > 5;
+HAVING COUNT(*) >= 5
+ORDER BY COUNT(*) DESC;
 
 -- query 4
 SELECT Galaxy.GalaxyId, COUNT(BlackHoleStar.StarId) AS NumberOfStars
@@ -35,24 +37,16 @@ GROUP BY Galaxy.GalaxyId
 HAVING COUNT(BlackHoleStar.StarId) >= 1;
 
 -- query 5
-SELECT PlanetMoon.PlanetId, COUNT(PlanetMoon.MoonId) AS NumberOfMoons
-FROM StarPlanet JOIN PlanetMoon ON StarPlanet.PlanetId = PlanetMoon.PlanetId
-WHERE StarPlanet.StarId = 183
-GROUP BY PlanetMoon.PlanetId
-HAVING COUNT(PlanetMoon.MoonId) > (
-    SELECT COUNT(PlanetMoon.MoonId)
-    FROM StarPlanet JOIN PlanetMoon ON StarPlanet.PlanetId = PlanetMoon.PlanetId
-    WHERE StarPlanet.StarId = 183
-    GROUP BY PlanetMoon.PlanetId
-    ORDER BY COUNT(PlanetMoon.MoonId) DESC
-    LIMIT 1
+SELECT Star.Name AS StarName, Star.Radius AS StarRadius
+FROM Star
+WHERE Star.Radius > (
+	SELECT Star.Radius
+	FROM Star
+	WHERE Star.StarId = 183
 )
+ORDER BY Star.Radius DESC;
 
 --query 6
-Finding the elements that are found on at least one planet but on no
-moons. Uses a subquery with NOT IN, comparing Planet Element
-against Moon Element
-
 SELECT DISTINCT PlanetElement.NumProtons
 FROM PlanetElement
 WHERE PlanetElement.NumProtons NOT IN (

@@ -13,8 +13,9 @@ public class FilterMenu extends JFrame {
 
         // UI elements
         private List<Field> fields;
-        private JPanel panel;
-        private JPanel footer;
+        private JPanel mainPanel;
+        private JPanel fieldPanel;
+        private JPanel buttonPanel;
         private JButton apply;
         private boolean valid;
 
@@ -25,35 +26,36 @@ public class FilterMenu extends JFrame {
             this.table = null;
             this.valid = false;
             setDefaultCloseOperation(JFrame.HIDE_ON_CLOSE);
+            setLayout(new BorderLayout());
             fields = new ArrayList<Field>();
 
             // create main panel
-            panel = new JPanel();
-            panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
-            panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+            mainPanel = new JPanel(new BorderLayout());
+            mainPanel.setBorder(
+                BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
             // create footer
-            footer = new JPanel(new FlowLayout(FlowLayout.CENTER));
+            fieldPanel = new JPanel();
+            fieldPanel.setLayout(new BoxLayout(fieldPanel, BoxLayout.Y_AXIS));
+            buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER));
 
             // button to add filters
             JButton addFilter = new JButton("Add Filter");
             addFilter.setAlignmentX(Component.CENTER_ALIGNMENT);
-            footer.add(addFilter);
             addFilter.addActionListener(e -> {
                 if (table == null) return;
                 Field field = new Field(table);
                 fields.add(field);
 
                 // fix order and add
-                panel.remove(footer);
-                panel.add(field);
-                panel.add(footer);
-                panel.revalidate();
-                panel.repaint();
-
+                fieldPanel.add(field);
+                fieldPanel.revalidate();
+                fieldPanel.repaint();
+                
                 // resize window as needed
                 pack();
             });
+            buttonPanel.add(addFilter);
 
             // button to apply the filters
             apply = new JButton("Apply") {
@@ -75,10 +77,11 @@ public class FilterMenu extends JFrame {
                     super.fireActionPerformed(e);
                 }
             };
-            footer.add(apply);
+            buttonPanel.add(apply);
 
-            panel.add(footer);
-            add(panel);
+            mainPanel.add(fieldPanel, BorderLayout.CENTER);
+            mainPanel.add(buttonPanel, BorderLayout.SOUTH);
+            add(mainPanel);
             pack();
         }
 
@@ -93,10 +96,9 @@ public class FilterMenu extends JFrame {
             ) return false;
             this.table = table;
             fields.clear();
-            panel.removeAll();
-            panel.add(footer);
-            panel.revalidate();
-            panel.repaint();
+            fieldPanel.removeAll();
+            fieldPanel.revalidate();
+            fieldPanel.repaint();
             pack();
             return true;
         }
@@ -111,7 +113,7 @@ public class FilterMenu extends JFrame {
         /**
          * @return whether the inputs were valid
          */
-        public boolean isValid() {
+        public boolean isValidInputs() {
             return valid;
         }
 
@@ -121,15 +123,13 @@ public class FilterMenu extends JFrame {
         public void setFilters(List<Database.Filter> filters) {
             if (table == null) return;
             fields.clear();
-            panel.removeAll();
             for (int i = 0; i < filters.size(); i++) {
                 Field field = new Field(table, filters.get(i));
                 fields.add(field);
-                panel.add(field);
+                fieldPanel.add(field);
             }
-            panel.add(footer);
-            panel.revalidate();
-            panel.repaint();
+            fieldPanel.revalidate();
+            fieldPanel.repaint();
             pack();
         }
 
@@ -152,9 +152,9 @@ public class FilterMenu extends JFrame {
          */
         private void removeField(Field field) {
             fields.remove(field);
-            panel.remove(field);
-            panel.revalidate();
-            panel.repaint();
+            fieldPanel.remove(field);
+            fieldPanel.revalidate();
+            fieldPanel.repaint();
             pack();
         }
 

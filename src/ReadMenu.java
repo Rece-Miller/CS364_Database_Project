@@ -47,8 +47,8 @@ public class ReadMenu extends MenuPanel {
         filterButton.addActionListener(e -> openFilters());
         filterMenu = new FilterMenu(database);
         filterMenu.addApplyListener(e -> {
-            System.out.println(filterMenu.isValid());
-            if (!filterMenu.isValid()) return;
+            System.out.println(filterMenu.isValidInputs());
+            if (!filterMenu.isValidInputs()) return;
             filters = filterMenu.getFilters();
             changeTable();
             filterMenu.setVisible(false);

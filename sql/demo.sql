@@ -6,7 +6,7 @@ FROM Planet JOIN PlanetElement JOIN Element ON
     PlanetElement.NumProtons = Element.NumProtons
 WHERE PlanetElement.PlanetId = 4
 ORDER BY PercentMass DESC
-LIMIT 100;
+LIMIT 5;
 
 -- query 2
 SELECT Star.Color, AVG(Star.Mass) AS AverageMass, COUNT(*) AS NumberOfStars

@@ -25,7 +25,7 @@ public class App extends JFrame {
         selectedMenu = null;
 
         // set style
-        setTitle("Main Application");
+        setTitle("The Universe");
         setSize(1200, 800);
         readMenu.setPreferredSize(new Dimension(1100, 500));
         setLayout(new BorderLayout());

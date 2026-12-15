@@ -19,8 +19,17 @@ public class AdvancedQueries extends JPanel {
         buttons = new ArrayList<>();
 
         // set style
-        setLayout(new FlowLayout(FlowLayout.CENTER));
+        setLayout(new BorderLayout(0, 8));
 
+        // add label and styling
+        JLabel titleLabel = new JLabel("Advanced Queries",
+            SwingConstants.CENTER);
+        titleLabel.setFont(titleLabel.getFont().deriveFont(Font.BOLD, 18f));
+        titleLabel.setBorder(BorderFactory.createEmptyBorder(20, 0, 0, 0));
+        add(titleLabel, BorderLayout.NORTH);
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        
+        // add queries
         addQuery("Query 1", this::query1);
         addQuery("Query 2", this::query2);
         addQuery("Query 3", this::query3);
@@ -28,7 +37,9 @@ public class AdvancedQueries extends JPanel {
         addQuery("Query 5", this::query5);
         addQuery("Query 6", this::query6);
 
-        for (JButton button : buttons) add(button);
+        // add buttons
+        for (JButton button : buttons) buttonPanel.add(button);
+        add(buttonPanel, BorderLayout.CENTER);
     }
 
     private void query1() {
@@ -162,6 +173,11 @@ public class AdvancedQueries extends JPanel {
         menu.setVisible(true);
     }
 
+    /**
+     * Adds a query.
+     * @param name the name to appear on its button
+     * @param func the function to call
+     */
     private void addQuery(String name, Runnable func) {
         JButton button = new JButton(name) {
             @Override
@@ -173,27 +189,45 @@ public class AdvancedQueries extends JPanel {
         buttons.add(button);
     }
 
+    /**
+     * Adds a listener to each button.
+     * @param l the ActionListener to add
+     */
     public void addListener(ActionListener l) {
         for (JButton button : buttons) {
             button.addActionListener(l);
         }
     }
 
+    /**
+     * Clears previous tuples and columns.
+     */
     public void clear() {
         tuples = null;
         columns = null;
     }
 
+    /**
+     * @return a list of the tuples that resulted from the query.
+     */
     public List<Database.Tuple> getTuples() {
         if (tuples == null) return null;
         else return new ArrayList<>(tuples);
     }
 
+    /**
+     * @return a list of the columns of the query.
+     */
     public List<Database.Column> getColumns() {
         if (columns == null) return null;
         else return new ArrayList<>(columns);
     }
 
+    /**
+     * Creates a description.
+     * @param desc the text description to display
+     * @return a customized JLabel
+     */
     private JLabel description(String desc) {
         return new JLabel(
             "<html><div style='width:250px; " +
@@ -252,6 +286,11 @@ public class AdvancedQueries extends JPanel {
             setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
         }
 
+        /**
+         * Adds an input field.
+         * @param name the name of the field
+         * @param type the type of the field
+         */
         public void addField(String name, String type) {
             Field field = new Field(name, type);
             fields.add(field);
@@ -265,6 +304,9 @@ public class AdvancedQueries extends JPanel {
             pack();
         }
 
+        /**
+         * @return an ordered list of types
+         */
         private List<String> getTypes() {
             List<String> types = new ArrayList<>();
             for (Field field : fields) {
@@ -273,6 +315,9 @@ public class AdvancedQueries extends JPanel {
             return types;
         }
 
+        /**
+         * @return an ordered list of values
+         */
         private List<String> getValues() {
             List<String> values = new ArrayList<>();
             for (Field field : fields) {
@@ -281,6 +326,10 @@ public class AdvancedQueries extends JPanel {
             return values;
         }
 
+        /**
+         * Sanitizes all inputs
+         * @return whether the inputs were all valid or not
+         */
         private boolean sanitizeInputs() {
             valid = true;
             for (Field field : fields) {

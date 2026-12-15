@@ -329,13 +329,17 @@ public class Database {
             for (int i = 0; i < filters.size(); i++) {
                 Filter filter = filters.get(i);
                 String symbol = filter.getSymbol();
-                if (symbol.equals("=")) symbol = "<=>";
 
-                query.append(" ")
-                     .append(filter.getColumnName())
-                     .append(" ")
-                     .append(symbol)
-                     .append(" ?");
+                query.append(" ");
+                if (symbol.equals("!=")) query.append("NOT ");
+                
+                query.append(filter.getColumnName()).append(" ");
+
+                if (symbol.equals("!=") || symbol.equals("="))
+                    query.append("<=>");
+                else query.append(symbol);
+                query.append(" ?");
+
                 if (i != filters.size() - 1) query.append(" AND");
             }
         }

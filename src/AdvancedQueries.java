@@ -261,7 +261,7 @@ public class AdvancedQueries extends JPanel {
                     if (!sanitizeInputs()) {
                         Util.showInvalidInput(null);
                         return;
-                    };
+                    }
                     valid = true;
                     super.fireActionPerformed(e);
                 }

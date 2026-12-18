@@ -1,5 +1,5 @@
 /* ----------------------------------------------------- */
-/* Main tables */
+/* Main tables (6 entity tables) */
 /* ----------------------------------------------------- */
 
 CREATE TABLE Galaxy (
@@ -8,6 +8,14 @@ CREATE TABLE Galaxy (
 	Type VARCHAR(50),
 	Radius DOUBLE,
 	DistanceToEarth DOUBLE
+);
+
+CREATE TABLE BlackHole (
+	BlackHoleId INT PRIMARY KEY,
+	Name VARCHAR(100),
+	Type VARCHAR(50),
+	Mass DOUBLE,
+	Radius DOUBLE
 );
 
 CREATE TABLE Star (
@@ -29,6 +37,14 @@ CREATE TABLE Planet (
 	Classification VARCHAR(50)
 );
 
+CREATE TABLE Moon (
+	MoonId INT PRIMARY KEY,
+	Name VARCHAR(100),
+	Radius DOUBLE,
+	Mass DOUBLE,
+	AtmosphericDensity DOUBLE
+);
+
 CREATE TABLE Element (
 	NumProtons INT PRIMARY KEY,
 	Name VARCHAR(50),
@@ -43,33 +59,16 @@ CREATE TABLE Element (
 /* ----------------------------------------------------- */
 
 -- 1 galaxy has many black holes
-CREATE TABLE BlackHole (
+CREATE TABLE GalaxyBlackHole (
 	BlackHoleId INT PRIMARY KEY,
-	Name VARCHAR(100),
-	Type VARCHAR(50),
-	Mass DOUBLE,
-	Radius DOUBLE,
-	GalaxyId INT,
+	GalaxyId INT NOT NULL,
+	FOREIGN KEY (BlackHoleId) REFERENCES BlackHole(BlackHoleId),
 	FOREIGN KEY (GalaxyId) REFERENCES Galaxy(GalaxyId)
-);
-
--- 1 planet has many moons
-CREATE TABLE Moon (
-	MoonId INT PRIMARY KEY,
-	Name VARCHAR(100),
-	Radius DOUBLE,
-	Mass DOUBLE,
-	AtmosphericDensity DOUBLE,
-	PlanetId INT,
-	OrbitTime DOUBLE,
-	IsTidallyLocked BOOLEAN,
-	AvgOrbitDistance DOUBLE,
-	FOREIGN KEY (PlanetId) REFERENCES Planet(PlanetId)
 );
 
 
 /* ----------------------------------------------------- */
-/* Many to many */
+/* Many to many (composite primary keys) */
 /* ----------------------------------------------------- */
 
 -- black holes and stars
@@ -83,7 +82,7 @@ CREATE TABLE BlackHoleStar (
 	FOREIGN KEY (StarId) REFERENCES Star(StarId)
 );
 
--- stars and stars (binary systems)
+-- stars and stars (binary/multi-star systems)
 CREATE TABLE StarStar (
 	StarAId INT,
 	StarBId INT,
@@ -100,6 +99,18 @@ CREATE TABLE StarPlanet (
 	AvgOrbitDistance DOUBLE,
 	PRIMARY KEY (StarId, PlanetId),
 	FOREIGN KEY (StarId) REFERENCES Star(StarId),
+	FOREIGN KEY (PlanetId) REFERENCES Planet(PlanetId)
+);
+
+-- planets and moons (updated with composite PK on MoonId, PlanetId)
+CREATE TABLE PlanetMoon (
+	MoonId INT,
+	PlanetId INT,
+	OrbitTime DOUBLE,
+	IsTidallyLocked BOOLEAN,
+	AvgOrbitDistance DOUBLE,
+	PRIMARY KEY (MoonId, PlanetId),
+	FOREIGN KEY (MoonId) REFERENCES Moon(MoonId),
 	FOREIGN KEY (PlanetId) REFERENCES Planet(PlanetId)
 );
 

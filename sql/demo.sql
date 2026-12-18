@@ -60,5 +60,4 @@ WHERE PlanetElement.NumProtons NOT IN (
 	SELECT MoonElement.NumProtons
     FROM MoonElement
 )
-    ORDER BY Element.NumProtons
-)
+ORDER BY Element.NumProtons
